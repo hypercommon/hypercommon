@@ -22,9 +22,11 @@ components:
   \label{eq:communities}
 \end{equation}
 A node belongs to every community whose component contains a triple through it, so
-$\mathcal C_t$ is a cover, and nodes in no admissible triple are left unassigned. All
-results except Lemma~\ref{lem:ringJ} and Theorem~\ref{thm:window}, which are specific to
-Jaccard, hold for any commonality function; proofs are in Appendix~\ref{app:proofs} and Sec.~\ref{app:proofsmore} of the Supplemental Material.
+$\mathcal C_t$ is a cover, and nodes in no admissible triple are left unassigned. Propositions~\ref{prop:determinism}, \ref{prop:local} and~\ref{prop:sharedpairs},
+Theorem~\ref{thm:nesting} and Corollary~\ref{cor:pairdisjoint} hold for any commonality
+function (Proposition~\ref{prop:local} as stated for one computed from the two closed
+neighbourhoods); Lemma~\ref{lem:ringJ}, Theorem~\ref{thm:window}, the ends of the hierarchy and the
+pruning of Sec.~\ref{sec:cost} use Jaccard; proofs are in Appendix~\ref{app:proofs} and Sec.~\ref{app:proofsmore} of the Supplemental Material.
 
 \subsection{Determinism, locality and nesting}
 
@@ -56,8 +58,10 @@ Raising $t$ only splits communities or removes nodes; it never merges two of the
 covers at all thresholds therefore form one hierarchy, which changes only at the
 finitely many values $J$ takes. Its two ends carry no information: on a connected graph
 the cover at $t=0$ is one community, and at $t=1$ only classes of nodes with identical
-closed neighbourhoods remain, so the most accurate threshold is interior
-(Proposition~\ref{prop:endpoints} of the Supplemental Material).
+closed neighbourhoods remain, so, when these classes have fewer than three nodes, the
+truth puts some pairs together and some apart, and some threshold gives $\Omega>0$, the
+most accurate threshold is interior (Proposition~\ref{prop:endpoints} of
+the Supplemental Material).
 
 \subsection{Exact recovery on overlapping ring lattices}
 
@@ -66,7 +70,7 @@ neighbours on either side ($k\ge4$ even), and a set of \emph{merges}: a node $v$
 ring is absorbed into a node $u$ of another, which inherits $v$'s edges and so belongs
 to both ground-truth communities. The merges are \emph{isolated} if each original node
 takes part in at most one merge and, on each original ring, any two merge positions are
-more than $k$ apart.
+more than its degree apart.
 
 \begin{lemma}[Commonality on the lattice]
 \label{lem:ringJ}
@@ -103,9 +107,11 @@ Explicitly, $t^{+}(k)=k/(2k+2)$ for $k\ge8$, so the window widens towards $(0,\t
 as $k$ grows: $(1/17,4/9]$ for $k=8$ and $(1/33,8/17]$ for $k=16$. Both edges have a
 direct reading. The lower edge is the price of overlap: a shared node is the only bridge
 between its two rings, and the bridge is cut once $t$ exceeds the commonality $1/(2k+1)$
-of the rings' members across it. The upper edge is set by the shared nodes themselves:
-their commonality with either ring is roughly halved by their double membership, and
-above it they drop out. For one isolated merge between rings of degrees $k_a$ and $k_b$
+of the rings' members across it. The upper edge is set by the shared nodes, whose
+commonality with either ring is roughly halved by their double membership: above
+$J_u(1)$ a shared node drops out, and for $k\le6$, just below $J_u(1)$, the triple of $u$
+and its two nearest neighbours survives but no longer attaches to the ring, a spurious
+community of three nodes. For one isolated merge between rings of degrees $k_a$ and $k_b$
 the same argument gives
 \begin{equation}
 \begin{aligned}
@@ -115,7 +121,7 @@ the same argument gives
   \label{eq:windowab}
 \end{equation}
 and a family with several merge types is recovered exactly if and only if $t$ lies in the
-intersection of their windows; once $k_a\ge2k_b^2-2$ the windows of dense--sparse and
+intersection of their windows and $t\le J(2)$ for the degree of every ring in no merge; once $k_a\ge2k_b^2-2$ the windows of dense--sparse and
 sparse--sparse merges are disjoint, and no single threshold recovers a family with
 both. We verified these windows exactly, in rational arithmetic, for $k=4,\dots,24$ and
 eleven degree pairs, together with the smaller-ring and multi-ring cases of
@@ -145,14 +151,14 @@ Each admitted edge is thus assigned to exactly one community, although both its 
 may also lie in another, so a node's memberships can be read off its admitted edges, as in link communities~\cite{ahn2010link,evans2009line}. This shares an
 assumption of clique percolation and link clustering that ground truth contradicts in
 many social and collaboration networks, where overlaps are more densely connected than
-the rest of the communities~\cite{yang2014structure,yang2012community}; in co-purchasing
-networks, by contrast, overlaps are small~\cite{yang2014overlapping}.
+the rest of the communities~\cite{yang2014structure,yang2012community}.
 
 \subsection{Cost}
 \label{sec:cost}
 
 Admissibility is decided for each of the $W=\sum_v\binom{d_v}{2}$ wedges from three pair
-commonalities, all counted in one pass over the wedges, so the time and memory are
+commonalities, all counted in one pass over the wedges, so with hashed pair counts the
+expected time and memory are
 \begin{equation}
   O(n+m+W)=O\bigl(n[1+\langle d^2\rangle]\bigr)
   \label{eq:cost}
@@ -160,20 +166,20 @@ commonalities, all counted in one pass over the wedges, so the time and memory a
 for $n$ nodes and $m$ edges. For a power-law degree tail of exponent $\gamma$ this is
 $O(n)$ when $\gamma>3$ and $O(n+m\log m)$ at $\gamma=3$, the exponent of the
 Barab\'asi--Albert model~\cite{albert2002statistical}; for $2<\gamma<3$ it grows as a
-power of $n$ set by the largest degree, and how often real tails are that heavy is
-debated~\cite{broido2019scale,voitalov2019scale}.
+power of $n$ set by the largest degree~\cite{broido2019scale,voitalov2019scale}.
 
 In practice the heavy tail matters less than $W$ suggests. Since
 $J(u,v)\le\rho(u,v)\equiv(\min(d_u,d_v)+1)/(\max(d_u,d_v)+1)$, a wedge containing an edge
 with $\rho<t_{\min}$ cannot be admitted at any $t\ge t_{\min}$ and can be discarded
 before scoring, provided the remaining commonalities are computed from the complete
-neighbourhoods (Sec.~\ref{app:proofsmore}). The excess wedges of a heavy tail are exactly
+neighbourhoods (Sec.~\ref{app:proofsmore}). On the networks below most excess wedges are
 of this kind: they join a hub to neighbours of far smaller degree. On thirty-two SNAP
 networks with up to $4\times10^6$ nodes, $W/(m\ln m)$ ranges from $0.15$ on road networks
 to $268$ on a web graph with hubs of degree $8.4\times10^4$, but after pruning at
 $t_{\min}=0.02$ it is at most $12$ on all of them (Table~\ref{tab:S-wedges}); on YouTube
-it falls from $33$ to $3.7$. On these networks the pruned cost thus stays near that of the
-$\gamma=3$ case even where $W$ itself does not, an observation rather than a bound. Once the triple scores are stored, every further threshold costs
+it falls from $33$ to $3.7$. On these networks the number of wedges left to score thus stays near
+$m\ln m$, as at $\gamma=3$, even where $W$ itself does not; the kept wedges are still scored
+from complete neighbourhoods, and this is an observation rather than a bound. Once the triple scores are stored, every further threshold costs
 $O(W)$, so a whole sweep of the threshold costs one scoring, whereas a sweep of Leiden's
 resolution or Infomap's Markov time costs a full run per value. Clique percolation is the
 costly method: the number of maximal cliques can grow exponentially with

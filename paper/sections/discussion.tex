@@ -3,25 +3,25 @@
 \label{sec:discussion}
 % ---------------------------------------------------------------------------
 
-HyperCommon reads communities off local evidence only, never compared with a global null model. On ring lattices commonality does not depend on
+At a fixed threshold HyperCommon reads communities off local evidence only, never compared with a global null model. On ring lattices commonality does not depend on
 community size (Lemma~\ref{lem:ringJ}), so one threshold suits rings of thirty and of six
-hundred nodes alike, where, once they overlap, no single resolution of either Leiden objective keeps the large rings whole and the small ones apart. The ablations support each test of the triple rule: open wedges help where triangles are scarce, and the non-adjacent pair keeps overlapping communities apart.
+hundred nodes alike, where, once they overlap, no tested resolution of either Leiden objective keeps the large rings whole and the small ones apart.
 
 The same property makes the method robust to random rewiring: a rewired edge joins nodes that share almost no neighbours, so it rarely passes, and a community stays connected while enough of its own wedges survive. Without labels
-HyperCommon has the largest area under the accuracy curve in 17 of the 28 ring settings, most clearly with communities of unequal size or degree-biased rewiring, and against the ten methods that can place a node in more than one community it has the highest mean $\Omega$ over $p\le0.8$ in 24 of the 28 without labels, and trails where rings are
+HyperCommon has the largest area under the accuracy curve in 17 of the 28 ring settings, most clearly with communities of unequal size or degree-biased rewiring, and against the ten methods that can place a node in more than one community it leads by mean $\Omega$ over $p\le0.8$ in 23 of the 28 without labels (16 of the 20 with shared nodes), and trails where rings are
 dense (Sec.~\ref{sec:robust}). Its reach is set by geometry: it trails where communities are random graphs internally (Sec.~\ref{sec:geometry}). That an admitted pair is assigned to one community only also means that
-communities joined by an admissible triple are read as one
+two groups sharing a pair that lies in admitted triples of both are read as one
 (Proposition~\ref{prop:sharedpairs}), which limits the method where overlaps are
 densely connected~\cite{yang2014structure,yang2012community}.
 
 Three limits qualify these results. First, part of the label-free margin reflects the
 selector: modularity costs the Constant Potts Model more than HyperCommon on unequal
 rings, and with each method's best parameter HyperCommon leads on fewer settings (10 of
-28) than it trails (15). Second, on real networks it is rarely the most accurate, also where the groups are lattice-like and also among the overlapping methods on the smaller networks: with its best parameter it is among the top three on four of eleven kinds and first on two, without labels fourth at best, and Leiden, with either objective, leads on most sets. One threshold
+28) than it trails (14). Second, on real networks it is rarely the most accurate, also where the groups are lattice-like and also among the overlapping methods on the smaller networks: with its best parameter it is among the top three on four of eleven kinds and first on two, without labels fourth at best, and Leiden, with either objective, leads on most sets. One threshold
 has to separate all groups at once, and in real data the commonality of edges inside
 groups and between them overlaps, so the cover jumps from one large community to many
 small ones (Sec.~\ref{sec:reallattice}). Third, like every method tested, it reports communities on clustered graphs with none planted. We did not compare with an overlapping stochastic block model, nor with LFM, too slow for the benchmark.
 
 Three directions follow. The covers at all thresholds form one hierarchy read off a
 single scoring of the wedges (Sec.~\ref{sec:cost}), so thresholds could be chosen
-separately on its branches. A first try with the stability criterion of HDBSCAN~\cite{campello2013density} (Table~\ref{tab:S-tree}) raises the label-free $\Omega$ by $0.11$ on LFR but the mean over the real networks by at most $0.02$; we keep the single threshold, for which the window is proved. The commonality function, whose best choice varies between networks, could be learned with the threshold. And scoring the edges before enumerating wedges, exact since an edge below $t$ fails every wedge through it, would cut the cost further: at $t=0.5$ it keeps $14\%$ of DBLP's wedges, against $24\%$ after the degree-ratio pruning.
+separately on its branches. A first try with the stability criterion of HDBSCAN~\cite{campello2013density} (Table~\ref{tab:S-tree}) helps on LFR ($+0.11$ in label-free $\Omega$) but hardly on real networks ($\le0.02$). The commonality function, whose best choice varies between networks, could be learned with the threshold. And scoring the edges before enumerating wedges, exact since an edge below $t$ fails every wedge through it, would cut the cost further: at $t=0.5$ it keeps $14\%$ of DBLP's wedges, against $24\%$ after the degree-ratio pruning.

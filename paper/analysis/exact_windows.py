@@ -13,8 +13,12 @@ cover equals the ground truth.
 """
 from __future__ import annotations
 
+import sys
+from collections import Counter
 from fractions import Fraction as F
 from itertools import combinations
+
+FAILS = []
 
 
 def build(rings, merges):
@@ -80,7 +84,8 @@ def cover(tri, t):
     comps = {}
     for T in adm:
         comps.setdefault(find((T[0], T[1])), set()).update(T)
-    return {frozenset(c) for c in comps.values()}
+    # a multiset: two components with the same node set count twice, as in the scoring
+    return Counter(frozenset(c) for c in comps.values())
 
 
 def window(rings, merges):
@@ -90,7 +95,7 @@ def window(rings, merges):
     vals = sorted(set(tri.values()))
     ok, prev = [], None
     for v in vals:
-        if cover(tri, v) == truth:
+        if cover(tri, v) == Counter(truth):
             ok.append((prev, v))
         prev = v
     merged = []
@@ -108,6 +113,14 @@ def show(w):
 
 def check(name, got, want):
     print(("PASS " if got == want else "FAIL ") + name + f": {show(got)}" + ("" if got == want else f"  want {show(want)}"))
+    if got != want:
+        FAILS.append(name)
+
+
+def verdict(ok, line):
+    print(("PASS " if ok else "FAIL ") + line)
+    if not ok:
+        FAILS.append(line)
 
 
 def two_ring(sa, ka, sb, kb, pos=((0, 0),)):
@@ -118,9 +131,21 @@ if __name__ == "__main__":
     # Eq. (5): one isolated merge between rings of degrees ka, kb
     def U(x, y):
         return min(F(x, x + y + 2), max(F(x - 2, x + 4), F(x - 1, x + y + 3)))
-    for ka, kb in [(8, 4), (16, 8), (32, 8), (12, 4)]:
+    # Theorem 2 (Eq. 4): two rings of degree k, one isolated merge, k = 4, 6, ..., 24
+    for k in range(4, 25, 2):
+        r, m = two_ring(4 * k + 10, k, 4 * k + 10, k)
+        tp = min(F(k, 2 * k + 2), max(F(k - 2, k + 4), F(k - 1, 2 * k + 3)))
+        check(f"Theorem 2 k={k}", window(r, m), [(F(1, 2 * k + 1), tp)])
+    # Eq. (5): one isolated merge between rings of degrees ka, kb (eleven degree pairs)
+    for ka, kb in [(6, 4), (8, 4), (12, 4), (16, 4), (8, 6), (12, 6), (12, 8), (16, 8), (24, 8), (32, 8),
+                   (24, 16)]:
         r, m = two_ring(4 * ka + 10, ka, 4 * kb + 10, kb)
         check(f"Eq.5 ({ka},{kb})", window(r, m), [(F(1, ka + kb + 1), min(U(ka, kb), U(kb, ka)))])
+    # A ring in no merge adds its own condition t <= J_k(2) = (k-1)/(k+3): two rings of degree 8
+    # sharing a node plus a separate ring of degree 4 (window (1/17, 3/7], not (1/17, 4/9])
+    rings = [(18, 8), (18, 8), (10, 4)]
+    check("unmerged ring of degree 4 beside a (8,8) merge", window(rings, [((0, 0), (1, 0))]),
+          [(F(1, 17), F(3, 7))])
 
     # Mixed families: intersection of the windows of their merge types (three rings,
     # merges a-b of type (ka,kb) and b-c of type (kb,kb), far apart)
@@ -150,7 +175,7 @@ if __name__ == "__main__":
             region = (DA <= k and DB <= k) or (min(DA, DB) <= k // 2 and max(DA, DB) <= 3 * k // 2)
             if raised != region:
                 bad.append((DA, DB, show(w)))
-    print(("PASS" if not bad else "FAIL") + f" fusion region k=8 (both<=k, or min<=k/2 and max<=3k/2): {len(bad)} mismatches {bad[:5]}")
+    verdict(not bad, f"fusion region k=8 (both<=k, or min<=k/2 and max<=3k/2): {len(bad)} mismatches {bad[:5]}")
 
     # Three rings pairwise sharing single nodes that form a wedge (shared nodes 2 apart)
     for k, want in [(8, [(F(4, 13), F(4, 9))]), (4, [])]:
@@ -163,10 +188,10 @@ if __name__ == "__main__":
     for k in (4, 6, 8):
         r, m = two_ring(6 * k, k, 6 * k, k, pos=((0, 0), (k, k)))
         w = window(r, m)
-        print(("PASS" if w and w[0][0] == F(1, k) else "FAIL") + f" separation k={k}: {show(w)}")
+        verdict(bool(w) and w[0][0] == F(1, k), f"separation k={k}: {show(w)}")
         r, m = two_ring(6 * k, k, 6 * k, k, pos=((0, 0), (k + 1, k + 1)))
         w = window(r, m)
-        print(("PASS" if w and w[0][0] == F(1, 2 * k + 1) else "FAIL") + f" separation k+1, k={k}: {show(w)}")
+        verdict(bool(w) and w[0][0] == F(1, 2 * k + 1), f"separation k+1, k={k}: {show(w)}")
 
     # Small rings, one merge: the window of Eq. (4) down to s = k+4 (k = 4, 6), s = k+2 (k = 8..12)
     def eq4(k):
@@ -179,7 +204,7 @@ if __name__ == "__main__":
             w = window(*two_ring(s, k, s, k))
             res.append((s, w == eq4(k)))
         first = min(s for s, ok in res if all(o for s2, o in res if s2 >= s))
-        print(("PASS" if first == smin else "FAIL") + f" small rings k={k}: Eq.4 holds for s >= {first} (claim {smin})")
+        verdict(first == smin, f"small rings k={k}: Eq.4 holds for s >= {first} (claim {smin})")
     for s in (6, 7, 9):
         print(f"INFO k=4 s={s}: {show(window(*two_ring(s, 4, s, 4)))}")
 
@@ -192,3 +217,5 @@ if __name__ == "__main__":
             up = min(F(k, mm * k + 2), max(F(k - 2, k + 4), F(k - 1, mm * k + 3)))
             want = [(F(1, 2 * k + 1), up)] if F(1, 2 * k + 1) < up else []
             check(f"node shared by m={mm} rings (k={k})", w, want)
+    print(f"{len(FAILS)} failed")
+    sys.exit(1 if FAILS else 0)

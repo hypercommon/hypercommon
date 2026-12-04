@@ -1,19 +1,19 @@
 key,value,note
 omega.oracle.rings.+,10,of 28
-omega.oracle.rings.=,3,of 28
-omega.oracle.rings.-,15,of 28
+omega.oracle.rings.=,4,of 28
+omega.oracle.rings.-,14,of 28
 omega.oracle.lfr.+,0,of 8
 omega.oracle.lfr.=,0,of 8
 omega.oracle.lfr.-,8,of 8
-omega.label_free.rings.+,16,of 28
-omega.label_free.rings.=,4,of 28
+omega.label_free.rings.+,15,of 28
+omega.label_free.rings.=,5,of 28
 omega.label_free.rings.-,8,of 28
 omega.label_free.lfr.+,0,of 8
 omega.label_free.lfr.=,0,of 8
 omega.label_free.lfr.-,8,of 8
 omega.frozen.rings.+,1,of 28
-omega.frozen.rings.=,3,of 28
-omega.frozen.rings.-,24,of 28
+omega.frozen.rings.=,2,of 28
+omega.frozen.rings.-,25,of 28
 omega.frozen.lfr.+,0,of 8
 omega.frozen.lfr.=,0,of 8
 omega.frozen.lfr.-,8,of 8
@@ -29,8 +29,8 @@ onmi.oracle.rings.-,18,of 28
 onmi.oracle.lfr.+,0,of 8
 onmi.oracle.lfr.=,0,of 8
 onmi.oracle.lfr.-,8,of 8
-onmi.label_free.rings.+,14,of 28
-onmi.label_free.rings.=,1,of 28
+onmi.label_free.rings.+,13,of 28
+onmi.label_free.rings.=,2,of 28
 onmi.label_free.rings.-,13,of 28
 onmi.label_free.lfr.+,0,of 8
 onmi.label_free.lfr.=,0,of 8

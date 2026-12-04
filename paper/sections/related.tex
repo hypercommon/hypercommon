@@ -31,9 +31,11 @@ open. Line and clique graphs~\cite{evans2009line,evans2010clique} frame such
 clusterings, and our two-node-overlap graph is the $2$-line graph of the
 hypergraph~\cite{aksoy2020hypernetwork}.
 
-\emph{What HyperCommon combines.} It tests the two edges of a wedge, as thresholded
-clique percolation and SCAN do, and its non-adjacent pair, as link communities do, and
-joins admitted triples through any shared pair. Determinism and nesting in the threshold
+\emph{What HyperCommon combines.} For an open wedge $i$--$c$--$j$, link communities score only
+$J(i,j)$ and thresholded clique percolation requires the edge $\{i,j\}$; HyperCommon tests
+$J(i,c)$, $J(c,j)$ and $J(i,j)$, and joins admitted triples through any shared pair, edge
+or not. Equivalently, it percolates the triangles of the graph of pairs with $J\ge t$ whose
+nodes span at least two edges of $G$. Determinism and nesting in the threshold
 are shared with thresholded clique percolation and single-linkage link communities;
 what HyperCommon adds is the exact-recovery window (Theorem~\ref{thm:window}), which
 ties the threshold to the structure it recovers. To choose the threshold without labels

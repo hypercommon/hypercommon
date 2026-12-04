@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 PY=${PY:-python}
 W=${WORKERS:-20}
 
-# --- empirical commonality (Sec. II) --------------------------------------------------
+# --- empirical commonality (Sec. III) --------------------------------------------------
 $PY analysis/real_networks.py
 $PY analysis/real_networks_v2.py
 $PY analysis/real_family.py
@@ -110,8 +110,14 @@ for EXP in rings_uniform rings_hetero rings_hetero_overlap rings_pref lfr lfr_sl
            nulls rings_hubs rings_split rings_geometry_swap rgg; do
   (cd bench && $PY analysis2.py $EXP)
 done
-$PY analysis/exact_windows.py
+$PY analysis/exact_windows.py    # exits 1 if any window check fails
 $PY bench/check_pruning.py
+# shared-node precision and recall (Table S7): reruns the selected covers; OSLOM in WSL
+(cd analysis && $PY shared_nodes.py run --workers $W)
+[ -n "$OSLOM_PY" ] && (cd analysis && $OSLOM_PY shared_nodes.py run --methods oslom --tag wsl --p 0,0.2,0.4)
+(cd analysis && $PY shared_nodes.py summarize)
+# threshold sweep on the brain slice (Fig. S8)
+(cd analysis && $PY brain_slice_sweep.py)
 (cd analysis && $PY make_tables3.py && $PY make_tables3_controls.py && $PY make_tables3_real.py)
 (cd analysis && $PY robust_dense.py && $PY robust_table.py && $PY jaccard_control.py && $PY numbers3.py)
 for F in analysis/fig_*.py; do $PY "$F"; done

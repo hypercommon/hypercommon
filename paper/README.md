@@ -30,7 +30,7 @@ The fourteen further networks come from the Netzschleuder repository
 `analysis/real_more.py` reads them; ground-truth groups of fewer than three nodes are
 dropped (and the primary school's teachers are not a class).
 
-Lattice-like real networks (Sec. VII G, Table II, Table S26): eleven kinds, each built
+Lattice-like real networks (Sec. VII G, Table II, Table S29): eleven kinds, each built
 from public data by `analysis/<kind>_build.py` into `analysis/data_<kind>/`, one folder
 per graph (`edges.tsv`, `groups.txt`) and its position-only control (`<name>_null/`):
 `hic` (Rao et al. 2014, GEO GSE63525; `hic_null.py` writes the controls), `protein`
@@ -45,7 +45,7 @@ no redistribution). Each folder's `README.md` is kept: the exact URLs, download 
 checksums, licence and attribution of its sources, and the build command. Rebuild with
 `python -I analysis/<kind>_build.py ...` as given there.
 
-Wedge counts (Table S21, `analysis/wedge_scaling.py`): 29 further SNAP edge lists,
+Wedge counts (Table S24, `analysis/wedge_scaling.py`): 29 further SNAP edge lists,
 no ground truth, in `analysis/snap/more/`, each saved under its SNAP file name from
 `https://snap.stanford.edu/data/<file>`: `ca-{GrQc,HepTh,HepPh,AstroPh,CondMat}`,
 `email-{Enron,EuAll}`, `wiki-{Talk,Vote}`, `facebook_combined`, `twitter_combined`,
@@ -100,7 +100,11 @@ Two later parts (and the two methods added last, below) were computed on a secon
 with the versions under Software) and the lattice-like real networks
 (`bench/real_lattice_detection.py`); OSLOM and the SBM for both ran under WSL (Ubuntu
 24.04, Python 3.12.16, graph-tool 3.9, OSLOM2 built by `bench/build_oslom.sh`; an environment `gt314`
-with Python 3.14 gives the same OSLOM rows and, on one thread, the same SBM fits). The
+with Python 3.14 gives the same OSLOM rows and, on one thread, the same SBM fits). The archived Mac
+and the current WSL OSLOM runs differ: rerun under WSL for Table S7, 99 of 1200 ring covers computed on
+the Mac (70 of 902 distinct graph/threshold fits, mostly at t = 1e-14 and 1e-11) give a different
+Omega (median absolute difference 0.014, at most 0.093); repeats under WSL were identical. The cause
+(build, compiler or platform) is not isolated; OSLOM2 is downloaded without a checksum. The
 robustness curves join the main runs at p = 0, 0.05, ..., 0.8 (Mac) with the dense points
 (laptop); the deterministic methods agree between the two machines (see above).
 
@@ -186,9 +190,17 @@ python bench/run2.py <exp> --methods hc,hc_2test,hc_tri,hc_econn,linkcomm,cpm,le
 python bench/analysis2.py <exp> # oracle, label-free, frozen and native protocols, paired bootstrap marks
 
 # theory and implementation checks
-python analysis/exact_windows.py            # every recovery window of Sec. V in exact rational arithmetic
+python analysis/exact_windows.py            # every recovery window of Sec. V in exact rational arithmetic;
+                                            # prints PASS/FAIL per check and exits 1 if any fails (about 3 min)
 python analysis/double_bonds.py             # shared pairs and fused rings (sections/table_doublebonds.tex)
 python bench/check_pruning.py               # degree-ratio pruning gives identical covers (Amazon, DBLP)
+
+# shared-node precision and recall (Table S7): reruns each selected cover (about 3 h)
+python analysis/shared_nodes.py run                 # every method but OSLOM -> analysis/data/shared_nodes_raw_win.csv
+python analysis/shared_nodes.py run --methods oslom --tag wsl --p 0,0.2,0.4   # Linux, OSLOM binary
+python analysis/shared_nodes.py summarize           # analysis/data/shared_nodes*.csv, sections/table_shared_nodes.tex
+# threshold sweep on the brain slice and on rings with isolated merges (Fig. S8)
+python analysis/brain_slice_sweep.py        # analysis/data/brain_slice_sweep.csv, figures/fig_brain_sweep.pdf
 
 # tables and figures
 python analysis/make_tables3.py             # the main benchmark tables and the benchmark tables of the Supplemental Material
@@ -206,7 +218,7 @@ bash bench/queue_dense.sh          # every method but OSLOM and the SBM (DENSE_P
                                    # then python bench/robust_structure.py (p_weak, p_clust)
 bash bench/queue_dense_wsl.sh      # OSLOM and the SBM, Linux, p in steps of 0.05 (DENSE_STEP)
 python analysis/robust_dense.py    # curves, p_0.6, area, markers; Fig. 4, Figs. S6, S7
-python analysis/robust_table.py    # Table S19, paired bootstrap over the test graphs
+python analysis/robust_table.py    # Table S22, paired bootstrap over the test graphs
 ```
 The rows these scripts read (only the columns they use) are in
 `bench/results2_gz/<exp>_dense*.csv.gz` and `robust_structure.csv.gz`; unpack them into
@@ -219,7 +231,7 @@ python analysis/hic_null.py ; python analysis/protein_null.py   # controls (othe
 python bench/real_lattice_detection.py <kind> 16 all   # every method but OSLOM; results/real_lattice_<kind>.csv
 RL_SUFFIX=_wsl python bench/real_lattice_detection.py <kind> 4 oslom,sbm   # Linux: OSLOM, SBM
 python analysis/real_lattice_summary.py <kind>         # per-kind summary, figures/data/real_lattice_summary_<kind>.csv
-python analysis/real_lattice_ranks.py                  # Table II, Table S26
+python analysis/real_lattice_ranks.py                  # Table II, Table S29
 python bench/edge_prune.py analysis/snap/com-dblp.ungraph.txt.gz analysis/snap/com-amazon.ungraph.txt.gz \
     analysis/data_spatial/dlpfc_151507_k16/edges.tsv   # edge-pruning numbers of Sec. VIII, figures/data/edge_prune.csv
 ```
@@ -235,25 +247,28 @@ through `xr-hyper`). Run every command from `paper/`.
 
 | Item | Command | Output file |
 |---|---|---|
-| Fig. 1 | `python analysis/real_networks.py ; python analysis/real_networks_v2.py ; python analysis/real_family.py ; python analysis/fig_commonality_combined.py` | `figures/fig_commonality.pdf` |
-| Fig. 2 | `python analysis/fig_schematic.py` | `figures/fig_schematic.pdf` |
+| Fig. 1 | `python analysis/fig_schematic.py` | `figures/fig_schematic.pdf` |
+| Fig. 2 | `python analysis/real_networks.py ; python analysis/real_networks_v2.py ; python analysis/real_family.py ; python analysis/fig_commonality_combined.py` | `figures/fig_commonality.pdf` |
 | Fig. 3 | `python analysis/fig_omega_t.py` | `figures/fig_omega_t.pdf` |
 | Fig. 4, Figs. S6, S7 | robustness sweep (below) ; `python analysis/robust_dense.py` | `figures/fig_robust.pdf`, `fig_robust_all.pdf`, `fig_robust_oracle.pdf` |
 | Table I (geometry) | `python analysis/make_tables2.py geometry` | `sections/table_geometry.tex` |
-| Table II (lattice-like real networks), Table S26 | lattice-like real networks (below) ; `python analysis/real_lattice_ranks.py` | `sections/table_real_lattice.tex`, `table_real_lattice_sets.tex` |
+| Table II (lattice-like real networks), Table S29 | lattice-like real networks (below) ; `python analysis/real_lattice_ranks.py` | `sections/table_real_lattice.tex`, `table_real_lattice_sets.tex` |
 | Figs. S1–S3 | `python analysis/fig_real_networks.py ; python analysis/fig_family.py` | `figures/fig_real_commonality.pdf`, `fig_real_family.pdf`, `fig_real_triples.pdf` |
 | Figs. S4, S5 | `python analysis/fig_benchmarks2.py` | `figures/fig_benchmarks.pdf`, `fig_benchmarks_oracle.pdf` |
+| Fig. S8 (threshold sweep on the brain slice and on rings) | `python analysis/brain_slice_sweep.py` | `figures/fig_brain_sweep.pdf`, `analysis/data/brain_slice_sweep.csv` |
 | Tables S1, S3, S4 (data, ring families, grids) | written by hand from the data sources and `bench/methods2.py` | `sections/appendix.tex` |
 | Table S2 (fourteen networks) | `python analysis/make_tables.py` | `sections/table_data_more.tex` |
 | Table S5 (shared pairs) | `python analysis/double_bonds.py ; python -c "import sys; sys.path.insert(0, 'analysis'); import make_tables; make_tables.double_bond_table()"` | `sections/table_doublebonds.tex` |
-| Table S6 (label-free), Table S7 (scorecard), Tables S8–S14 | `python analysis/make_tables3.py` | `sections/table_benchmarks.tex`, `table_scorecard.tex`, `supp_benchmarks.tex` |
-| Tables S15, S16 (controls, null graphs) | `python analysis/make_tables3_controls.py` | `sections/supp_controls.tex` |
-| Tables S17, S18 (commonality family) | `python bench/run2_family.py ; python bench/run2_family.py --top ; python analysis/make_tables2.py family` | `sections/table_family.tex` |
-| Table S19 (robustness) | after `robust_dense.py`: `python analysis/robust_table.py` | `sections/table_robust_dense.tex` |
-| Table S20 (SNAP), Tables S24, S25 | `python analysis/make_tables3_real.py` | `sections/table_real.tex`, `supp_real.tex` |
-| Table S21 (wedges of 32 SNAP graphs) | `python analysis/wedge_scaling.py` | `sections/table_wedges.tex` |
-| Tables S22, S23 (fourteen networks) | `python analysis/make_tables2.py more` | `sections/table_real_more.tex`, `table_real_more_omega.tex` |
-| Table S27 (per-branch thresholds) | runs below (Per-branch thresholds); `python bench/make_table_tree.py` | `sections/table_tree.tex` |
+| Table S6 (label-free), Table S8 (scorecard), Tables S10–S17 | `python analysis/make_tables3.py` | `sections/table_benchmarks.tex`, `table_scorecard.tex`, `supp_benchmarks.tex` |
+| Table S7 (shared nodes) | `python analysis/shared_nodes.py run` (Windows, every method but OSLOM) ; `python analysis/shared_nodes.py run --methods oslom --tag wsl --p 0,0.2,0.4` (Linux) ; `python analysis/shared_nodes.py summarize` | `sections/table_shared_nodes.tex`, `analysis/data/shared_nodes*.csv` |
+| Table S9 (Jaccard-weighted Leiden) | `python analysis/jaccard_control.py` | `sections/table_jaccard_control.tex` |
+| Tables S18, S19 (controls, null graphs) | `python analysis/make_tables3_controls.py` | `sections/supp_controls.tex` |
+| Tables S20, S21 (commonality family) | `python bench/run2_family.py ; python bench/run2_family.py --top ; python analysis/make_tables2.py family` | `sections/table_family.tex` |
+| Table S22 (robustness) | after `robust_dense.py`: `python analysis/robust_table.py` | `sections/table_robust_dense.tex` |
+| Table S23 (SNAP), Tables S27, S28 | `python analysis/make_tables3_real.py` | `sections/table_real.tex`, `supp_real.tex` |
+| Table S24 (wedges of 32 SNAP graphs) | `python analysis/wedge_scaling.py` | `sections/table_wedges.tex` |
+| Tables S25, S26 (fourteen networks) | `python analysis/make_tables2.py more` | `sections/table_real_more.tex`, `table_real_more_omega.tex` |
+| Table S30 (per-branch thresholds) | runs below (Per-branch thresholds); `python bench/make_table_tree.py` | `sections/table_tree.tex` |
 
 Further tables kept in the repository but not in the paper: `sections/table_times.tex`
 (running times, `bench/make_table_times.py`), `sections/extra_benchmarks.tex`
@@ -287,13 +302,13 @@ Running times (not in the paper; laptop, idle, one thread): `python bench/time_m
 `RETIME_OUT=retime_big_laptop.csv python bench/retime_big.py amazon dblp` (full SNAP graphs);
 then `python bench/make_table_times.py` writes `sections/table_times.tex`.
 
-Per-branch thresholds (Discussion, "a first try"; Table S27): `bench/hc_tree.py`.
+Per-branch thresholds (Discussion, "a first try"; Table S30): `bench/hc_tree.py`.
 `bash bench/run_tree_all.sh` (rings and LFR, rows to `bench/results_tree/`) and
 `bash bench/run_tree_real.sh` (the real networks), then `python bench/compare_tree.py` and
 `python bench/compare_tree_real.py` write `bench/results_tree/compare_bench.csv` (the
 label-free LFR gain of 0.11 is the mean of `tree_minus_hc` over the eight LFR families)
 and `compare_real.csv`; `python bench/make_table_tree.py` writes `sections/table_tree.tex`
-(Table S27). The raw rows are in `bench/results_tree_gz/*.csv.gz`.
+(Table S30). The raw rows are in `bench/results_tree_gz/*.csv.gz`.
 
 ## Checks
 `python -m pytest ../tests bench/test_hc_fast.py bench/test_hc_scale.py bench/test_hc_scale_family.py`:

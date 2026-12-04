@@ -68,4 +68,21 @@ slightly more accurate), the regions of England and Wales and the US states the 
 is about as accurate, so there the groups are found from position alone
 (Table~\ref{tab:S-real-lattice-sets}).
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_brain_sweep.pdf}
+  \caption{Every distinct triple score as the threshold (Sec.~\ref{sec:reallattice}).
+  (a)~The brain slice of Sec.~\ref{sec:reallattice} (4221 spots, seven layers, $k=8$):
+  internal connectivity, the fraction of a layer in the largest component of admitted
+  triples that lie entirely inside it (minimum and median over the layers); the fraction
+  of the 21 layer pairs whose largest internal components lie in one component of all
+  admitted triples (fused); the share of the largest community; and $\Omega$. Layers
+  fall apart before the last bridges between them are cut: no layer is both at least half
+  connected and unfused at any threshold, and $\Omega$ peaks at $0.106$. (b)~Forty rings
+  with isolated merges ($k=8$, $p=0$): every threshold above $1/17$, up to the largest
+  score (shaded), keeps every ring at least half connected and none fused, and $\Omega=1$
+  on the window of Theorem~\ref{thm:window}, $(1/17,4/9]$. Computed by \texttt{analysis/brain\_slice\_sweep.py}.}
+  \label{fig:S-brain-sweep}
+\end{figure*}
+
 \input{sections/table_real_lattice_sets}

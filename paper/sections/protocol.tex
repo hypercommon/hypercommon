@@ -18,15 +18,13 @@ to $1$ in steps of $0.01$. The families (Table~\ref{tab:shapes}) range from unif
 rings ($n_0=2000$, $(s,k)\in\{(50,8),(100,16)\}$) through ``two worlds'' (five dense rings
 of 200 nodes, twenty sparse rings of 50) and ``three big, many small'' to a gradient of
 ten rings from 600 to 30 nodes; at $o_n\in\{0,0.05,0.10\}$, with four settings under
-preferential noise, they give 28 ring settings. Numbers quoted for a family without its overlap level
-are at $o_n=0.05$. Further families each isolate one question: \emph{isolated-merge}
+preferential noise, they give 28 ring settings. $o_n$ is a merge rate: at $o_n=0.05$ about $5.3\%$ of the final nodes are shared. Numbers
+quoted for a family without its overlap level are at $o_n=0.05$. Further families each isolate one question: \emph{isolated-merge}
 families place the merges within the hypothesis of Theorem~\ref{thm:window};
 \emph{geometry} families rewire a fraction $q$ of each ring's edges inside the ring,
 moving each community from a lattice ($q=0$) to a random graph ($q=1$) at fixed sizes,
-degrees and overlap; and controls add hubs, split the edges of shared nodes between
-their rings as in LFR graphs, use random geometric communities, or have no planted
-communities at all (a random geometric graph and a Holme--Kim
-graph~\cite{holme2002growing}). Every setting is in Sec.~\ref{app:design} of the
+mean degrees and overlap (in a swap variant, every degree); and controls add hubs, split shared nodes' edges as in LFR,
+use random geometric communities, or plant none~\cite{holme2002growing}. Every setting is in Sec.~\ref{app:design} of the
 Supplemental Material.
 
 \emph{Overlapping LFR graphs.} We use the reference
@@ -60,12 +58,9 @@ graph of personas, with the two clusterings as the parameter; and
 the nested degree-corrected stochastic block model (SBM)~\cite{peixoto2014hierarchical},
 fitted with \textsc{graph-tool}~\cite{peixoto_graphtool}, each level of its hierarchy
 treated as a parameter value. Ten of them can place a node in more than one community: link communities, CPM, SLPA, DEMON, ANGEL, OSLOM, BigClam, ego-splitting, and SCAN and SCAN-J, which keep a border node in every cluster it qualifies for; the other six (Leiden with either objective, Infomap, Walktrap, label propagation and the SBM) return partitions. BigClam and ego-splitting are ports of their authors'
-reference code (SNAP and Google Research). OSLOM and the SBM were run on the ring and LFR benchmarks,
-the random-geometric controls, the null graphs and the lattice-like real networks, and
-OSLOM also on all other real networks.
-The local-fitness method LFM~\cite{lancichinetti2009lfm} is not included (it took more than
-ten minutes on a single 2000-node graph, against the thousands of graphs of the
-benchmark). Every grid (Table~\ref{tab:grids}) was widened and fixed after a first round on the same
+reference code (SNAP and Google Research). OSLOM and the SBM were run on the ring and LFR benchmarks, the random geometric and null controls and the
+lattice-like real networks, OSLOM also on the other real networks.
+The local-fitness method LFM~\cite{lancichinetti2009lfm} is not included (over ten minutes per 2000-node graph). Every grid (Table~\ref{tab:grids}) was widened and fixed after a first round on the same
 ring and LFR families, in which several methods had their best parameter at a grid edge,
 and before any reported result was computed, except the lower end of the Constant Potts grid (Table~\ref{tab:grids}).
 
@@ -73,8 +68,8 @@ and before any reported result was computed, except the lower end of the Constan
 \label{sec:protocols}
 
 Every method, HyperCommon included, is scored under the same rules. \emph{Oracle}: on
-each test graph each method is credited with its best parameter, which measures what
-its family of covers can achieve. \emph{Label-free}: each method takes the parameter
+each test graph each method is credited with its best tested parameter, an upper bound on
+what its grid can achieve that says nothing of how a user would find it. \emph{Label-free}: each method takes the parameter
 whose cover has the largest overlapping modularity~\cite{shen2009detect},
 \begin{equation}
   Q_{\rm ov}=\frac{1}{2m}\sum_{c}\sum_{u,v\in c}\frac{1}{O_uO_v}
@@ -82,7 +77,9 @@ whose cover has the largest overlapping modularity~\cite{shen2009detect},
   \label{eq:qov}
 \end{equation}
 where $O_u$ is the number of communities that contain $u$ and nodes in no community
-contribute nothing; for a partition this is the Newman--Girvan modularity. Two further
+contribute nothing; for a partition this is the Newman--Girvan modularity. No labels of
+the test graph are used, although the grids were set on the same families
+(Sec.~\ref{sec:methods}). Two further
 protocols check these two: \emph{native}, each method at its own default or selection
 rule where it has one (Leiden at $\gamma=1$, L-CPM at the edge density, link communities
 at the largest partition density, Infomap at Markov time 1, SLPA at $r=0.1$, OSLOM at its

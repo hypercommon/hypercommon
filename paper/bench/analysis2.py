@@ -35,6 +35,31 @@ NATIVE_PARAM = {"infomap": 1.0, "slpa": 0.1, "sbm": 0.0, "oslom": 0.1}   # refer
 NATIVE_STR = {"egosplit": "lp:lp"}      # ego-splitting: the reference code's default, label propagation twice
 
 
+LEVEL_METHODS = ("sbm",)               # parameter = level of a fitted hierarchy, graph-dependent depth
+
+
+def _levels_completed(df):
+    """For the frozen protocol: a method whose parameter is a level of a hierarchy fitted to each
+    graph (the SBM) has fewer levels on some graphs than on others, so a level frozen on the
+    calibration graphs can be missing on a test graph. Level j is read on every graph as the
+    coarsest level it has up to j (min(j, deepest level)), on calibration and test graphs alike,
+    so every frozen choice has a cover on every graph."""
+    lv = df[df.method.isin(LEVEL_METHODS)]
+    if lv.empty:
+        return df
+    lv = lv.assign(_l=pd.to_numeric(lv.param, errors="coerce"))
+    lv = lv[lv._l.notna()]
+    gkey = ["family", "method", "p", "seed", "split"]
+    deepest = lv.groupby(gkey)._l.transform("max")
+    top = int(lv._l.max())
+    parts = []
+    for j in range(top + 1):
+        rows = lv[lv._l == deepest.clip(upper=j)]
+        parts.append(rows.assign(param=str(j)))
+    filled = pd.concat(parts, ignore_index=True).drop(columns="_l")
+    return pd.concat([df[~df.method.isin(LEVEL_METHODS)], filled], ignore_index=True)
+
+
 def select(df):
     """Rows chosen under the protocols, tagged by `protocol`:
     oracle, label_free and frozen as in the module docstring, and
@@ -48,9 +73,10 @@ def select(df):
     key = ["family", "method", "p", "seed"]
     orc = test.loc[test.groupby(key).omega.idxmax()].assign(protocol="oracle")
     lf = test.loc[test.groupby(key).eq.idxmax()].assign(protocol="label_free")
-    cal = df[df.split == "cal"].groupby(["family", "method", "param"]).omega.mean().reset_index()
+    fdf = _levels_completed(df)
+    cal = fdf[fdf.split == "cal"].groupby(["family", "method", "param"]).omega.mean().reset_index()
     best = cal.loc[cal.groupby(["family", "method"]).omega.idxmax()][["family", "method", "param"]]
-    fro = test.merge(best, on=["family", "method", "param"]).assign(protocol="frozen")
+    fro = fdf[fdf.split == "test"].merge(best, on=["family", "method", "param"]).assign(protocol="frozen")
     parts = [orc, lf, fro]
     if True:
         own = nat_rows[nat_rows.split == "test"].assign(method=lambda d: d.method.map(NATIVE_OF))
@@ -96,6 +122,28 @@ def main(exp):
     df = df[df.error.isna()].copy()
     df["param"] = df["param"].fillna("")
     sel, frozen_params = select(df)
+    # completeness against the schedule: every family of the experiment, at every scheduled p
+    # (run2.grid) and test seed, for every selected method (native-only helper rows such as
+    # leiden_g1 are folded into their method) under all four protocols
+    from experiments import EXPERIMENTS
+    from run2 import TEST_SEEDS
+    E = EXPERIMENTS[exp]
+    methods = sorted(sel.method.unique())
+    want = set()
+    for f in E["families"]:
+        ps = E.get("p_grid_by_family", {}).get(f, E.get("p_grid_v2", E["p_grid"]))
+        want |= {(f, m, pr, round(float(p), 4), s) for p in ps for s in TEST_SEEDS
+                 for m in methods for pr in ("oracle", "label_free", "frozen", "native")}
+    have = set(zip(sel.family, sel.method, sel.protocol, sel.p.astype(float).round(4), sel.seed.astype(int)))
+    missing = sorted(want - have)
+    if missing:
+        groups = pd.DataFrame(missing, columns=["family", "method", "protocol", "p", "seed"]) \
+            .groupby(["family", "method", "protocol"]).size()
+        for (f, m, pr), n in groups.items():
+            print(f"  incomplete: {f} {m} {pr}: {n} scheduled test graphs missing")
+        if os.environ.get("ALLOW_INCOMPLETE") != "1":
+            sys.exit(f"{exp}: {len(missing)} scheduled (family, method, protocol, p, seed) cells missing; "
+                     "set ALLOW_INCOMPLETE=1 to write the tables anyway")
     summ, paired = [], []
     for (fam, prot), g in sel.groupby(["family", "protocol"]):
         per = {}

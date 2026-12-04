@@ -18,6 +18,7 @@ Sources: bench/results2/<exp>_summary2.csv, _paired2.csv and _selected2.csv (ana
     python make_tables3.py
 """
 import os
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -81,11 +82,9 @@ LEGEND = (r"HC: HyperCommon; e-c.: its triples joined only through shared edges;
           r"as its parameter; $\alpha$: exponent of the "
           r"preferential (degree-biased) noise.")
 # the SBM's frozen level can be missing on a test graph whose fitted hierarchy is shallower
-FROZEN_DASH = (r" Dashes: the level of the stochastic block model's hierarchy frozen on the calibration "
-               r"graphs does not exist on some test graphs of that family, whose fitted hierarchy has fewer "
-               r"levels; on these rows the best other method is taken over the remaining methods, which cannot "
-               r"change a mark, since the stochastic block model's oracle $\Omega$ there is far below that of "
-               r"the best other method (Table~\ref{tab:oracle}).")
+FROZEN_DASH = (r" The stochastic block model's hierarchy has fewer levels on some graphs than on others; "
+               r"its level $j$ is read on every graph, calibration and test alike, as the coarsest level it "
+               r"has up to $j$, so the frozen level has a cover on every test graph.")
 NOISE = (r"mean over the noise range ($p\in[0,0.8]$ for rings, $\mu\in[0.1,0.6]$ for LFR), ten test graphs "
          r"per noise level")
 MARK = {"+": "^{+}", "=": "^{=}", "-": "^{-}"}
@@ -105,13 +104,56 @@ def get(S, exp, fam, prot, metric):
     return g.set_index("method")["mean"]
 
 
+_SEL = {}
+NBOOT = 2000
+
+
+def _seed_areas(exp, fam, prot, metric):
+    """Per test seed and method, the metric of the chosen cover averaged over the noise range
+    (trapezoid over p divided by its span), as in bench/analysis2.py."""
+    if exp not in _SEL:
+        _SEL[exp] = pd.read_csv(os.path.join(R2, f"{exp}_selected2.csv"), low_memory=False)
+    g = _SEL[exp]
+    g = g[(g.family == fam) & (g.protocol == prot)]
+    out = {}
+    for m, gm in g.groupby("method"):
+        piv = gm.pivot_table(index="seed", columns="p", values=metric).dropna(axis=1, how="all")
+        ps = piv.columns.to_numpy(dtype=float)
+        y = piv.to_numpy()
+        out[m] = pd.Series(y[:, 0] if len(ps) == 1 else np.trapezoid(y, ps, axis=1) / (ps[-1] - ps[0]),
+                           index=piv.index)
+    return out
+
+
+def reselect_interval(exp, fam, prot, others, metric="omega"):
+    """95% bootstrap interval of HC minus the BEST other method, the best re-chosen in every
+    resample of the test seeds (paired: the same seeds for every method), as for the area and
+    p_0.6 in robust_table.py."""
+    A = _seed_areas(exp, fam, prot, metric)
+    if "hc" not in A:
+        return None
+    ms = [m for m in others if m in A]
+    seeds = A["hc"].index
+    for m in ms:
+        seeds = seeds.intersection(A[m].index)
+    X = np.array([A["hc"].loc[seeds].to_numpy()] + [A[m].loc[seeds].to_numpy() for m in ms])
+    r = np.random.default_rng(zlib.crc32(f"{exp}|{fam}|{prot}|{len(ms)}".encode()))
+    idx = r.integers(0, len(seeds), (NBOOT, len(seeds)))
+    means = X[:, idx].mean(2)                      # (methods, resamples)
+    d = means[0] - means[1:].max(0)
+    return float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))
+
+
 def verdict(S, P, exp, fam, prot, metric="omega", others=None):
     """HC against the best and second-best other method (ablations excluded): margins with
-    paired 95% intervals (HC minus other) and the mark +, = or -."""
+    paired 95% intervals (HC minus other) and the mark +, = or -. The mark uses the interval of
+    HC minus the best other method re-chosen in every bootstrap resample (first line of
+    Table S-intervals); the second line is the plain paired interval against the second-best."""
     g = get(S, exp, fam, prot, metric)
     if g.empty or "hc" not in g:
         return None
-    o = g.reindex(others or OTHER_IDS).dropna().sort_values(ascending=False)
+    others = others or OTHER_IDS
+    o = g.reindex(others).dropna().sort_values(ascending=False)
     out = dict(experiment=exp, family=fam, protocol=prot, hc=g["hc"])
     for rank, m in enumerate(o.index[:2], 1):
         pr = P[(P.experiment == exp) & (P.family == fam) & (P.protocol == prot) & (P.metric == metric)
@@ -121,6 +163,10 @@ def verdict(S, P, exp, fam, prot, metric="omega", others=None):
         pr = pr.iloc[0]
         out[f"m{rank}"], out[f"v{rank}"] = m, o[m]
         out[f"d{rank}"], out[f"lo{rank}"], out[f"hi{rank}"] = -pr["diff"], -pr.hi, -pr.lo
+    ri = reselect_interval(exp, fam, prot, list(o.index), metric)
+    if ri is not None:
+        out["lo1_fixed"], out["hi1_fixed"] = out["lo1"], out["hi1"]
+        out["lo1"], out["hi1"] = ri
     out["mark"] = "+" if out["lo1"] > 0 else "-" if out["hi1"] < 0 else "="
     return out
 
@@ -178,15 +224,17 @@ def scorecard(S, P):
            r"\caption{Scorecard of the benchmarks under the four protocols: $\Omega$ of HyperCommon minus that "
            r"of the best other method (ablations excluded), " + NOISE + r", with the best other method in "
            r"brackets when HyperCommon is not significantly ahead of it and its difference rounds to 0.00 or "
-           r"below. Mark: the paired 95\% bootstrap interval of the difference over the ten test seeds "
-           r"lies above zero ($+$), contains zero ($=$) or lies below zero ($-$); intervals and the second-best "
+           r"below. Mark: the 95\% bootstrap interval over the ten test seeds of HyperCommon minus the best "
+           r"other method, the best re-chosen in every resample, lies above zero ($+$), contains zero ($=$, "
+           r"unresolved) or lies below zero ($-$); intervals and the second-best "
            r"method in Table~\ref{tab:S-intervals}. Oracle: best parameter per graph; label-free: largest "
            r"overlapping modularity, Eq.~\eqref{eq:qov}; frozen: one parameter per family from calibration "
            r"graphs; native: each method's own default or selection rule where it has one "
            r"(Sec.~\ref{sec:protocol}), the label-free choice otherwise. Counts are not corrected for "
-           r"multiplicity. The last two rows count against the ten rivals that can place a node in more than one "
+           r"multiplicity. The last three rows count against the ten rivals that can place a node in more than one "
            r"community (link communities, CPM, SLPA, OSLOM, DEMON, ANGEL, SCAN, SCAN-J, BigClam, ego-splitting), "
-           r"the best of them chosen in the same way. Method abbreviations as in Table~\ref{tab:labelfree}; the full tables are "
+           r"the best of them chosen in the same way, over all ring settings, over the 20 with shared nodes "
+           r"($o_n>0$) and over LFR; this split was made after the first results. Method abbreviations as in Table~\ref{tab:labelfree}; the full tables are "
            r"Tables~\ref{tab:labelfree} and~\ref{tab:oracle} (frozen and native in the repository).}",
            r"\label{tab:scorecard}", r"\scriptsize\setlength{\tabcolsep}{3pt}", r"\begin{ruledtabular}",
            r"\begin{tabular}{llcccc}",
@@ -220,7 +268,8 @@ def scorecard(S, P):
             cells.append(f"{c['+']}/{c['=']}/{c['-']} of {n}")
         out.append(rf"$+/{{=}}/-$, {nm} & & " + " & ".join(cells) + r" \\")
     VO = [verdict(S, P, exp, fam, prot, others=OVERLAP_IDS) for exp, fam, *_ in ROWS for prot, _ in PROTS]
-    for nm, rs in (("rings", ring), ("LFR", lfr)):
+    ring_ov = {(e, f) for e, f, _, o, _ in RING_ROWS if o != "00"}
+    for nm, rs in (("rings", ring), ("rings with shared nodes", ring_ov), ("LFR", lfr)):
         cells = []
         for prot, _ in PROTS:
             c, n = counts(VO, prot, rs)
@@ -229,7 +278,7 @@ def scorecard(S, P):
     out += [r"\end{tabular}", r"\end{ruledtabular}", r"\end{table*}"]
     write("table_scorecard.tex", out)
     summ = []
-    for nm, rs in (("rings", ring), ("lfr", lfr)):
+    for nm, rs in (("rings", ring), ("rings_shared", ring_ov), ("lfr", lfr)):
         for prot, _ in PROTS:
             c, n = counts(V, prot, rs)
             summ.append(dict(set=nm, protocol=prot, ahead=c["+"], level=c["="], behind=c["-"], n=n))
@@ -240,17 +289,29 @@ def scorecard(S, P):
     return V
 
 
-def intervals_table(V):
+def intervals_table(V, prots=None, part=""):
+    prots = prots or PROTS
+    label = "tab:S-intervals" + part
+    more = (r" Oracle and label-free protocols; frozen and native in Table~\ref{tab:S-intervals-b}."
+            if part == "" else r" Frozen and native protocols, as Table~\ref{tab:S-intervals}.")
+    head = [r"\scriptsize\setlength{\tabcolsep}{3pt}", r"\begin{ruledtabular}",
+            r"\begin{tabular}{ll" + "c" * len(prots) + "}",
+            r"Family & $o_n$ & " + " & ".join(n for _, n in prots) + r" \\", r"\hline"]
     out = [r"\begin{table*}[p]",
            r"\caption{The paired intervals behind Table~\ref{tab:scorecard}: $\Omega$ of HyperCommon minus that "
            r"of the best (first line of each cell) and second-best other method, with 95\% bootstrap intervals "
-           r"over the ten test seeds, ablations excluded.}",
-           r"\label{tab:S-intervals}", r"\tiny\setlength{\tabcolsep}{1pt}", r"\begin{ruledtabular}",
-           r"\begin{tabular}{llcccc}", r"Family & $o_n$ & " + " & ".join(n for _, n in PROTS) + r" \\", r"\hline"]
+           r"over the ten test seeds, ablations excluded. First line: the interval of HyperCommon minus the best "
+           r"other method re-chosen in every resample, which sets the mark; second line: the paired interval "
+           r"against the second-best method." + more + r" The LFR rows continue on the next page.}",
+           r"\label{" + label + "}"] + head
     idx = {(v["experiment"], v["family"], v["protocol"]): v for v in V if v}
-    for exp, fam, lab, o, grp in ROWS:
+    n_first = sum(1 for r in ROWS if r[4] != "lfr")  # ring rows on the first page, LFR rows on the second
+    for i, (exp, fam, lab, o, grp) in enumerate(ROWS):
+        if i == n_first:
+            out += [r"\end{tabular}", r"\end{ruledtabular}", r"\end{table*}", "",
+                    r"\begin{table*}[p]", r"\centering\small TABLE~\ref{" + label + r"} (continued).\par\medskip"] + head
         cells = []
-        for prot, _ in PROTS:
+        for prot, _ in prots:
             v = idx.get((exp, fam, prot))
             if v is None or "m2" not in v:
                 cells.append("--")
@@ -363,9 +424,10 @@ def main():
                     r"labels by one rule: on each test graph, the parameter whose cover has the largest overlapping "
                     r"modularity, Eq.~\eqref{eq:qov}, which for a partition is the Newman--Girvan modularity "
                     r"(label-free protocol). $\Omega$, " + NOISE + ". " + LEGEND + r" Parameter-free methods "
-                    r"(Walktrap, LPA) are as under every protocol. Superscripts on HC: the paired 95\% bootstrap "
-                    r"interval of its difference from the best other method (ablations excluded) lies above zero "
-                    r"($+$), contains zero ($=$) or lies below zero ($-$). Bold: best in row, within 0.005. "
+                    r"(Walktrap, LPA) are as under every protocol. Superscripts on HC: the 95\% bootstrap "
+                    r"interval over test seeds of its difference from the best other method (ablations excluded), "
+                    r"the best re-chosen in every resample, lies above zero "
+                    r"($+$), contains zero ($=$, unresolved) or lies below zero ($-$). Bold: best in row, within 0.005. "
                     + ci("label_free"))
     write("table_benchmarks.tex", lf)
     sup, extra = [], []  # extra: written to extra_benchmarks.tex, kept in the repository only
@@ -383,7 +445,9 @@ def main():
     for prot, nm in (("oracle", "oracle"), ("label_free", "label-free")):
         sup += full_table(S, P, prot, "onmi", f"tab:onmi-{nm}",
                           rf"ONMI (McDaid \emph{{et al.}}, max normalisation) of the {nm} covers of "
-                          rf"Table~\ref{{{'tab:oracle' if prot == 'oracle' else 'tab:labelfree'}}}; superscripts on "
+                          rf"Table~\ref{{{'tab:oracle' if prot == 'oracle' else 'tab:labelfree'}}}"
+                          + (r" (the parameters that maximise $\Omega$, not ONMI)" if prot == "oracle" else "")
+                          + r"; superscripts on "
                           r"HC as in Table~\ref{tab:labelfree}, for ONMI.", star=False) + [""]
         extra += full_table(S, P, prot, "rec_mean", f"tab:S-allcomm-{nm}",
                           rf"Per-community recovery over all true communities (mean over true communities of the "
@@ -407,7 +471,7 @@ def main():
         extra += full_table(S, P, prot, "n_comms", f"tab:S-ncomms-{nm}",
                           rf"Number of communities of the {nm} covers (planted: Table~\ref{{tab:shapes}}).",
                           marks=False, fmt="%.0f", star=False, bold=False) + [""]
-    sup += intervals_table(V)
+    sup += intervals_table(V, PROTS[:2]) + [""] + intervals_table(V, PROTS[2:], "-b")
     write("supp_benchmarks.tex", sup)
     write("extra_benchmarks.tex", extra)
 

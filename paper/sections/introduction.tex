@@ -3,6 +3,21 @@
 \label{sec:intro}
 % ---------------------------------------------------------------------------
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/fig_schematic.pdf}
+  \caption{The method on a toy graph, computed by the implementation. (a)~Two ring
+  lattices of nine nodes ($k=4$) share one node, and one edge, placed by hand for the
+  illustration between two nodes far from the shared node (it closes no triangle with
+  it), joins them. Shaded triangles are the triples admitted at $t=0.25$, coloured by
+  component; the shared node is admitted in both, the joining edge in none. (b)~The
+  graph of admitted triples, linked when they share a pair ($L_t$), each component drawn
+  on its own circle; its two components are the two communities. The rings have
+  $s=9<2k+2$, outside the stated hypothesis of Theorem~\ref{thm:window} but within the
+  ring sizes for which its window still holds (Sec.~\ref{app:proofsmore}).}
+  \label{fig:schematic}
+\end{figure*}
+
 Most real networks are organised into groups of nodes that are more densely connected to
 one another than to the rest of the
 network~\cite{fortunato2010community,fortunato2022twenty},
@@ -18,7 +33,7 @@ No definition is best on every network~\cite{peel2017ground,ghasemian2020evaluat
 useful question about a method is which structure it captures, and why.
 
 A natural definition comes from the inside: two friends who share most of their friends
-are, more likely than not, in the same circle. This is triadic
+are likely to be in the same circle. This is triadic
 closure~\cite{granovetter1973strength}. Real networks are highly
 clustered~\cite{watts1998collective}, and neighbourhoods overlap more between members of
 a group than across groups, although separating the two effects is itself an inference
@@ -30,7 +45,8 @@ evidence is combined.
 
 We combine it through triples. Three nodes of which one is adjacent to the other two,
 and whose three pairs all have commonality at least $t$, form an elementary community;
-two such triples belong to the same community when they share a pair. The communities
+two such triples belong to the same community when they share a pair
+(Fig.~\ref{fig:schematic}). The communities
 are the connected components of the two-node-overlap graph of a 3-uniform hypergraph,
 which gives the method its name, HyperCommon. Higher-order structures are increasingly
 seen as natural units of network
@@ -40,17 +56,17 @@ by two communities belongs to triples in both, so overlap needs no extra machine
 
 The paper makes three contributions. (i)~\emph{The premise, tested}: on four networks
 with recorded memberships, edges inside recorded groups have higher commonality than
-edges between them, on the three large ones at every endpoint degree, once unlabelled nodes are no longer
+edges between them, on the three large ones in every degree stratum, once unlabelled nodes are no longer
 counted as evidence of separation (Sec.~\ref{sec:commonality}). (ii)~\emph{A
 construction with exact guarantees}: HyperCommon is independent of processing order,
 local and nested in its threshold, every edge it admits is assigned to exactly one
 community, and on overlapping ring lattices we derive the exact window of thresholds
 that recovers the planted communities (Secs.~\ref{sec:method} and~\ref{sec:theory}).
-Its cost is linear in the number of wedges, and we show why that number stays near
-$m\ln m$ on real networks with hubs (Sec.~\ref{sec:cost}). (iii)~\emph{A map of where it
+Its cost is linear in the number of wedges, of which at most
+$12\,m\ln m$ survive an exact pruning on 32 real networks (Sec.~\ref{sec:cost}). (iii)~\emph{A map of where it
 works}: against sixteen other methods on ring lattices and LFR graphs
 (Secs.~\ref{sec:protocol} and~\ref{sec:results}), HyperCommon leads where communities
-are lattice-like and overlap with unequal sizes and densities (one threshold recovers ten overlapping rings of 600 down to 30 nodes, $\Omega=0.99$, where Leiden at its best resolution merges the small rings or splits the large ones, $\Omega\le0.33$), is ahead of the methods that can place a node in more than one community on 24 of 28 ring settings without labels, keeps its accuracy longest as such rings are rewired from order to randomness, and trails where
+are lattice-like and overlap with unequal sizes and densities (one threshold recovers ten overlapping rings of 600 down to 30 nodes, $\Omega=0.99$, where Leiden at its best tested resolution merges the small rings or splits the large ones, $\Omega\le0.33$), is ahead of the methods that can place a node in more than one community on 23 of 28 ring settings without labels, keeps its accuracy longest as such rings are rewired from order to randomness, and trails where
 communities are random graphs internally, because their members share too few
 neighbours. On seventeen real networks with recorded groups, and on eleven kinds of real
 networks built to have lattice-like groups, it is competitive but rarely the most

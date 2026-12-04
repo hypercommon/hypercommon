@@ -43,6 +43,29 @@ Model is then ahead on two worlds ($0.57$ against $0.42$) and on three big, many
 with its resolution chosen by modularity, the Constant Potts Model recovers the small
 rings less well and its ONMI lead on these two families is gone at $o_n=0.05$.
 
+\subsection*{Finding the shared nodes}
+
+$\Omega$ scores node pairs, so a cover can score well while placing the shared nodes
+wrongly. Table~\ref{tab:S-shared} asks directly whether each overlap-capable method puts the
+nodes that lie in two planted rings, and only those, in two communities, rerunning its
+selected covers on the 20 ring settings with overlap at $p\in\{0,0.2,0.4,0.6\}$. Without noise
+HyperCommon is precise but misses many shared nodes: without labels at $p=0$ its median
+precision is $0.99$ and its recall $0.66$, whereas clique percolation has median $F_1=1.00$
+(every shared node and no other on 175 of the 200 graphs, and on all 200 with its best
+parameter). Its recall is lowest, $0.04$--$0.44$ at $p=0$, on the families whose rings differ
+in degree (two worlds, three big, many small, the gradient and equal-size rings of unequal
+degree): a node shared with a denser ring has lower commonality with the sparser ring's
+members [Eq.~\eqref{eq:windowab}], so a rising threshold can remove it from the sparser ring
+first. It has the highest $F_1$ in at most six of the twenty settings at any $p$; at $p=0.4$
+these include the four dense settings (two families at two overlap levels), where its
+precision stays at $0.96$ or above and its $F_1$ of $0.80$--$0.91$ is ahead of the best
+rival's $0.59$--$0.74$. Its lead in $\Omega$ over these methods therefore comes from the
+communities as a whole rather than from placing the shared nodes. The reruns reproduce the
+stored $\Omega$ of every cover except 99 of 1200 OSLOM covers, where the archived macOS runs and
+the current Linux runs differ (median absolute difference in $\Omega$ $0.014$).
+
+\input{sections/table_shared_nodes}
+
 \subsection*{Ablations and the commonality function}
 
 Without the third-pair test, a wedge whose two edges pass reaches into another community
