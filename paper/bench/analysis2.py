@@ -35,7 +35,11 @@ NATIVE_PARAM = {"infomap": 1.0, "slpa": 0.1, "sbm": 0.0, "oslom": 0.1}   # refer
 NATIVE_STR = {"egosplit": "lp:lp"}      # ego-splitting: the reference code's default, label propagation twice
 
 
-LEVEL_METHODS = ("sbm",)               # parameter = level of a fitted hierarchy, graph-dependent depth
+CONTROLS = ("rings_hubs", "rings_split", "rings_geometry_swap", "rgg")
+CONTROL_SKIP = {"demon", "angel", "scan", "scan_j"}   # left out of the controls (Table S-controls)
+
+
+LEVEL_METHODS = ("sbm",)              # parameter = level of a fitted hierarchy, graph-dependent depth
 
 
 def _levels_completed(df):
@@ -127,8 +131,15 @@ def main(exp):
     # leiden_g1 are folded into their method) under all four protocols
     from experiments import EXPERIMENTS
     from run2 import TEST_SEEDS
+    from methods2 import METHODS2
     E = EXPERIMENTS[exp]
-    methods = sorted(sel.method.unique())
+    # the methods run2.py schedules for this experiment, plus the separately run SBM and OSLOM
+    # where their result files exist, so a method missing from every graph is caught too
+    methods = set(E["methods"] if exp == "rings_isolated" else METHODS2) - set(NATIVE_OF)
+    if exp in CONTROLS:                 # controls run without DEMON, ANGEL, SCAN, SCAN-J (CTRL in queue11.sh, queue_mac.sh)
+        methods -= CONTROL_SKIP
+    methods |= {t for t in ("sbm", "oslom") if os.path.exists(os.path.join(RES, f"{exp}_{t}.csv"))}
+    methods = sorted(methods | set(sel.method.unique()))
     want = set()
     for f in E["families"]:
         ps = E.get("p_grid_by_family", {}).get(f, E.get("p_grid_v2", E["p_grid"]))
@@ -144,6 +155,16 @@ def main(exp):
         if os.environ.get("ALLOW_INCOMPLETE") != "1":
             sys.exit(f"{exp}: {len(missing)} scheduled (family, method, protocol, p, seed) cells missing; "
                      "set ALLOW_INCOMPLETE=1 to write the tables anyway")
+    # rows off the schedule (a family, p or seed the experiment does not have) would change the
+    # noise integral of some seeds only: refuse them, or with ALLOW_INCOMPLETE=1 drop them
+    extra = sorted(have - want)
+    if extra:
+        print(f"  {exp}: {len(extra)} off-schedule (family, method, protocol, p, seed) cells, e.g. {extra[:3]}")
+        if os.environ.get("ALLOW_INCOMPLETE") != "1":
+            sys.exit(f"{exp}: off-schedule rows in the input; remove them or set ALLOW_INCOMPLETE=1 to drop them")
+        keys = pd.Series(list(zip(sel.family, sel.method, sel.protocol, sel.p.astype(float).round(4),
+                                  sel.seed.astype(int))), index=sel.index)
+        sel = sel[~keys.isin(set(extra))]
     summ, paired = [], []
     for (fam, prot), g in sel.groupby(["family", "protocol"]):
         per = {}
