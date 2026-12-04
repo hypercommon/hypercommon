@@ -17,7 +17,7 @@ authors:
     affiliation: "Department of Mathematics, Bar-Ilan University"
 preferred-citation:
   type: article
-  title: "Overlapping communities as connected components of a commonality hypergraph"
+  title: "Overlapping community detection using a commonality hypergraph"
   authors:
     - family-names: Deinega
       given-names: Dmitri
