@@ -12,8 +12,7 @@ Table~\ref{tab:data}).
 
 \emph{Unlabelled nodes and degree.} The SNAP networks label only part of their nodes:
 82\% in DBLP, 95\% in Amazon and 4.6\% in YouTube. Counting pairs with an unlabelled node
-as pairs in different groups, as the first author's earlier analysis
-did~\cite{deinega2023thesis}, is the standard pitfall of learning from positive and
+as pairs in different groups is the standard pitfall of learning from positive and
 unlabelled data~\cite{elkan2008learning}; on DBLP it reverses the conclusion, the area
 under the ROC curve (AUC) falling to $0.41$. We therefore call an edge \emph{inner} when
 its endpoints are labelled and share a recorded group and \emph{outer} when they are
@@ -55,8 +54,8 @@ precise on DBLP (Fig.~\ref{fig:realtriples}).
   \includegraphics[width=\textwidth]{figures/fig_commonality.pdf}
   \caption{Commonality in networks with recorded memberships. (a)~AUC of
   closed-neighbourhood Jaccard for inner against outer edges within strata of $d_{\max}$
-  (points), pooled (dashed), and with unlabelled edges counted as outer (dash-dotted), as
-  in Ref.~\cite{deinega2023thesis}; the karate club is too small to stratify. (b)~AUC of
+  (points), pooled (dashed), and with unlabelled edges counted as outer (dash-dotted); the
+  karate club is too small to stratify. (b)~AUC of
   eight functions over all labelled edges (filled) and within strata of both endpoint
   degrees (open). (c)~Precision of the triple minus the pair rule at equal recall, with
   95\% intervals from resampling the triples of the fixed graph.}

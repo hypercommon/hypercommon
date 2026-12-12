@@ -35,9 +35,9 @@ pruning of Sec.~\ref{sec:cost} use Jaccard; proofs are in Appendix~\ref{app:proo
 $\mathcal C_t$ is a function of $(G,t)$ alone: it does not depend on a processing
 order, a random seed, or the order in which triples are discovered.
 \end{proposition}
-This is the property the original formulation~\cite{deinega2023thesis} lacked: it
-deleted each edge once used, so whether a later triple could still be formed depended on
-which community had been grown first.
+Deleting each edge after its first use can make the result depend on processing order:
+on a four-node path at $t=0$ the two wedges share the middle edge, so using either
+wedge first prevents the other from forming.
 
 \begin{proposition}[Local query]
 \label{prop:local}
